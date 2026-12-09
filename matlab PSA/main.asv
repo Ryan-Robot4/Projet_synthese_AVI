@@ -75,8 +75,11 @@ Ameilleur = A4-B4*K
 
 Ftheta2 = tf(numftheta2,denftheta2);
 
-figure
-rlocus(Ftheta2)
+%figure
+%rlocus(Ftheta2)
 
-Kp = 0.858;
-[Kp, Ki, Kd, m, w0, dp] = utWang(Fthet, ts, D, Kp);
+Kp = -1.08 %0.858;
+[Kp, Ki, Kd, m, w0, dp] = utWang(Ftheta2, ts, D, Kp);
+
+
+Cpf = tf(1,[-1/real(dp), 1])

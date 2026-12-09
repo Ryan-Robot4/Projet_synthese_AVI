@@ -75,8 +75,21 @@ Ameilleur = A4-B4*K
 
 Ftheta2 = tf(numftheta2,denftheta2);
 
-figure
-rlocus(Ftheta2)
+%figure
+%rlocus(Ftheta2)
 
-Kp = 0.858;
+Kp = -1.08 %0.858;
 [Kp, Ki, Kd, m, w0, dp] = utWang(Ftheta2, ts, D, Kp);
+
+FTBF_IN = feedback(Ftheta,tf([Kd,0],1));
+FTBF = feedback(tf([Kp,Ki],[1,0])*FTBF_IN,1);
+zerosFTBF = zero(FTBF);
+polesFTBF = pole(FTBF);
+c = real(prod(polesFTBF(1:4)))
+
+Cpf = tf(c*[1,-polesFTBF(5)],FTBF.num{1})
+
+%Cpf = tf(1,[-1/real(dp), 1])
+
+Ntilde = 11.48*conv([1,-zerosFTBF(1)],[1,-zerosFTBF(2)])
+Cpftilde = tf(c,Ntilde)
