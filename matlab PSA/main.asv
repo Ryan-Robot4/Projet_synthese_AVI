@@ -81,5 +81,22 @@ Ftheta2 = tf(numftheta2,denftheta2);
 Kp = -1.08 %0.858;
 [Kp, Ki, Kd, m, w0, dp] = utWang(Ftheta2, ts, D, Kp);
 
+FTBF_IN = feedback(Ftheta,tf([Kd,0],1));
+FTBF = feedback(tf([Kp,Ki],[1,0])*FTBF_IN,1);
+zerosFTBF = zero(FTBF);
+polesFTBF = pole(FTBF);
+q0 = real(prod(polesFTBF(1:4)))
 
-Cpf = tf(1,[-1/real(dp), 1])
+Cpf = tf(q0*[1,-polesFTBF(5)],FTBF.num{1})
+
+[z,p,k0] = tf2zpk(FTBF.num{1},FTBF.den{1}); %FTBF en détaillant les zéros et les poles de la FTBF en plus du coef dominant du num
+
+Ntilde = k0*conv([1,-zerosFTBF(1)],[1,-zerosFTBF(2)]);
+Cpftilde = tf(q0,Ntilde);
+
+%Cpffinal = d/(s-z)
+%Cpffinal*FTBF(0) = 1
+%d = -z/FTBF(0)
+%z = ke*q0
+ke = 1.07; % parce-que tkt ;p
+Cpffinal = tf(ke*q0, k0*(-zerosFTBF(1))*[1, -ke*zerosFTBF(2)]); %

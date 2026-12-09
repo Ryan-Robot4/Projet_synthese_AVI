@@ -85,11 +85,18 @@ FTBF_IN = feedback(Ftheta,tf([Kd,0],1));
 FTBF = feedback(tf([Kp,Ki],[1,0])*FTBF_IN,1);
 zerosFTBF = zero(FTBF);
 polesFTBF = pole(FTBF);
-c = real(prod(polesFTBF(1:4)))
+q0 = real(prod(polesFTBF(1:4)))
 
-Cpf = tf(c*[1,-polesFTBF(5)],FTBF.num{1})
+Cpf = tf(q0*[1,-polesFTBF(5)],FTBF.num{1})
 
-%Cpf = tf(1,[-1/real(dp), 1])
+[z,p,k0] = tf2zpk(FTBF.num{1},FTBF.den{1}); %FTBF en détaillant les zéros et les poles de la FTBF en plus du coef dominant du num
 
-Ntilde = 11.48*conv([1,-zerosFTBF(1)],[1,-zerosFTBF(2)])
-Cpftilde = tf(c,Ntilde)
+Ntilde = k0*conv([1,-zerosFTBF(1)],[1,-zerosFTBF(2)]);
+Cpftilde = tf(q0,Ntilde);
+
+%Cpffinal = d/(s-z)
+%Cpffinal*FTBF(0) = 1
+%d = -z/FTBF(0)
+%z = ke*q0
+ke = 1.01; % parce-que tkt ;p %1.07
+Cpffinal = tf(ke*q0, k0*(-zerosFTBF(1))*[1, -ke*zerosFTBF(2)]); %pole 2, pole le plus lent
