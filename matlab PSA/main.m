@@ -81,7 +81,7 @@ Ftheta2 = tf(numftheta2,denftheta2);
 Kp = -1.08 %0.858;
 [Kp, Ki, Kd, m, w0, dp] = utWang(Ftheta2, ts, D, Kp);
 
-FTBF_IN = feedback(Ftheta,tf([Kd,0],1));
+FTBF_IN = feedback(Ftheta2,tf([Kd,0],1));
 FTBF = feedback(tf([Kp,Ki],[1,0])*FTBF_IN,1);
 zerosFTBF = zero(FTBF);
 polesFTBF = pole(FTBF);
@@ -97,6 +97,25 @@ Cpftilde = tf(q0,Ntilde);
 %Cpffinal = d/(s-z)
 %Cpffinal*FTBF(0) = 1
 %d = -z/FTBF(0)
-%z = ke*q0
-ke = 1.01; % parce-que tkt ;p %1.07
+%z = ke*zerosFTBF(2)
+%tf(d, [1,-z])
+ke = 0.51; % parce-que tkt ;p %1.07
 Cpffinal = tf(ke*q0, k0*(-zerosFTBF(1))*[1, -ke*zerosFTBF(2)]); %pole 2, pole le plus lent
+
+[zCpffinal, pCpffinal, kCpffinal] = zpkdata(Cpffinal);
+
+%------------------------------------------
+%Modal
+
+[A8,B8,C8,D8] = linmod('ModelePasBakaSableLin');
+
+A6 = A8([3,4,5,6,7,8],[3,4,5,6,7,8]);
+B6 = B8([3,4,5,6,7,8],1);
+C6 = eye(6);
+D6 = [0,0,0,0,0,0]';
+
+[V,D] = eig(A6)
+
+polemodal = -1.3+0.1i;
+K6 = place(A6,B6,[polemodal,conj(polemodal),3*polemodal,3*conj(polemodal),5*polemodal,5*conj(polemodal)]);
+A6meilleur = A6-B6*K6
