@@ -53,7 +53,7 @@ ue = [xTrim;dthrIdle;0];
 [A,B,C,D] = linmod('acDynModel_ToLinearize',xe,ue)
 
 A4 = A([3,4,5,6],[3,4,5,6]);
-B4 = B([3,4,5,6],1);
+B4 = B([3,4,5,6],idelevator);
 C4 = [0,0,1,0];
 [numftheta, denftheta] = ss2tf(A4,B4,C4,0);
 
@@ -78,7 +78,7 @@ Ftheta2 = tf(numftheta2,denftheta2);
 %figure
 %rlocus(Ftheta2)
 
-Kp = -1.08 %0.858;
+Kp = -4.87 %0.858;
 [Kp, Ki, Kd, m, w0, dp] = utWang(Ftheta2, ts, D, Kp);
 
 FTBF_IN = feedback(Ftheta2,tf([Kd,0],1));
@@ -96,13 +96,15 @@ Cpftilde = tf(q0,Ntilde);
 
 %Cpffinal = d/(s-z)
 %Cpffinal*FTBF(0) = 1
-%d = -z/FTBF(0)
-%z = ke*zerosFTBF(2)
-%tf(d, [1,-z])
-ke = 0.51; % parce-que tkt ;p %1.07
-Cpffinal = tf(ke*q0, k0*(-zerosFTBF(1))*[1, -ke*zerosFTBF(2)]); %pole 2, pole le plus lent
 
-[zCpffinal, pCpffinal, kCpffinal] = zpkdata(Cpffinal);
+ke = 50; % parce-que tkt ;p %1.07
+%d = -z/1 %FTBF(0)
+z0 = ke*zerosFTBF(3)
+Cpffinal = tf(-z0,[1,-z0])
+%Cpffinal = tf(ke*q0, k0*(-zerosFTBF(1))*[1, -ke*zerosFTBF(3)]); %pole 2, pole le plus lent
+
+
+%[zCpffinal, pCpffinal, kCpffinal] = zpkdata(Cpffinal);
 
 %------------------------------------------
 %Modal
@@ -119,3 +121,18 @@ D6 = [0,0,0,0,0,0]';
 polemodal = -1.3+0.1i;
 K6 = place(A6,B6,[polemodal,conj(polemodal),3*polemodal,3*conj(polemodal),5*polemodal,5*conj(polemodal)]);
 A6meilleur = A6-B6*K6
+
+%--------
+%lqt
+
+VaTrimLF = utEas2Tas(230*KTS2MS,30*FL2M);
+hTrimLF = 30*FL2M;
+[trimValLF, fval, exitflag] = utTrimLevelFlight(hTrimLF, VaTrimLF, aircraftChosen, km, ms)
+
+alphaTrimLF = trimValLF(2);
+thetaTrimLF = alphaTrimLF;
+xe = [0, hTrimLF, VaTrimLF, alphaTrimLF, thetaTrimLF, 0];
+PHRTrimLF = trimValLF(1);
+dthrLF = trimValLF(3);
+ue = [PHRTrimLF; dthrLF; 0];
+utAcDynamicsFunction(xe,ue, aircraftChosen, km, ms); %y. h. v. alpha. theta. q. comme en pallier y a que y. qui est pas nul
