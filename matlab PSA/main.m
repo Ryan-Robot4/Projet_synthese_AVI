@@ -154,3 +154,45 @@ PHRTrimLF = trimValLF(1);
 dthrLF = trimValLF(3);
 ue = [PHRTrimLF; dthrLF; 0];
 utAcDynamicsFunction(xe,ue, aircraftChosen, km, ms); %y. h. v. alpha. theta. q. comme en pallier y a que y. qui est pas nul
+
+
+
+
+
+
+%MIMO
+A5 = A(2:6,2:6);
+B2 = B(2:6,2:3);
+C5 = [0,0,1,-1,0 ; 0,1,0,0,0 ; ]
+C1 = C5([1],[1,2,3,4,5]) %premiere ligne
+C2 = C5([2],[1,2,3,4,5]) %deuxieme ligne
+%y1_dot = C1*A5*x+C1*B5*u
+C1*B2; %nul
+%y1_2dot = C1*A5^2+C1*A5*B2*u
+C1*A5*B2; %non nul
+% => ordre 2
+
+%y2_dot = C2*A5*x + C2*B2*u
+C2*B2; %non nul
+% => ordre 1
+
+
+M=[C1*A5^2;C2*A5];
+N=[C1*A5*B2;C2*B2];
+%N non inversible donc onva y ajouter un petit pesilon pour le rendre
+%inversible
+
+N = N + [0,0 ; 0, 0.01];
+
+
+
+%u= inv(N)*([y1_2dot ; y2_dot]-M*x)
+
+w1 = 10
+m = 0.5
+tau2 = 1
+D2=[w1^2,0 ; 0,1/tau2]
+Mtot = M + [C1*(2*m*w1*A5+w1^2*eye(5)) ; (1/tau2)*C2]
+
+K = inv(N)*Mtot
+H = inv(N)*D
