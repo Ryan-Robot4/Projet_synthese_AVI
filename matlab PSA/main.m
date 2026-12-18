@@ -97,7 +97,7 @@ Cpftilde = tf(q0,Ntilde);
 %Cpffinal = d/(s-z)
 %Cpffinal*FTBF(0) = 1
 
-ke = 50; % parce-que tkt ;p %1.07
+ke = 1; % parce-que tkt ;p %1.07
 %d = -z/1 %FTBF(0)
 z0 = ke*zerosFTBF(3)
 Cpffinal = tf(-z0,[1,-z0])
@@ -118,9 +118,27 @@ D6 = [0,0,0,0,0,0]';
 
 [V,D] = eig(A6)
 
-polemodal = -1.3+0.1i;
+polemodal = -1.3333 + 1.3983i;
 K6 = place(A6,B6,[polemodal,conj(polemodal),3*polemodal,3*conj(polemodal),5*polemodal,5*conj(polemodal)]);
 A6meilleur = A6-B6*K6
+%-1.3333 + 1.3983i
+
+% [numfVa, denfVa] = ss2tf(A6meilleur,B6,C6,D6);
+% FVa = tf(numfVa,denfVa);
+% KpVa = 1.5;
+% [KpVa, KiVa, KdVa, m, w0, dp] = utWang(FVa, ts, 5/100,KpVa);
+% 
+% FTBF_INVa = feedback(FVa,tf([Kd,0],1));
+% FTBFVa = feedback(tf([Kp,Ki],[1,0])*FTBF_INVa,1);
+% zerosFTBFVa = zero(FTBFVa);
+% polesFTBFVa = pole(FTBFVa);
+% 
+% q0Va = real(prod(polesFTBFVa(1:7)))
+% 
+% 
+% keVa = 1;
+% z0Va = real(keVa*zerosFTBFVa(4))
+% CpfVa = tf(-z0Va,[1,-z0Va])
 
 %--------
 %lqt
