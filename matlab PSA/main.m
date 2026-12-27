@@ -140,59 +140,85 @@ A6meilleur = A6-B6*K6
 % z0Va = real(keVa*zerosFTBFVa(4))
 % CpfVa = tf(-z0Va,[1,-z0Va])
 
+
+
+
 %--------
 %lqt
 
-VaTrimLF = utEas2Tas(230*KTS2MS,30*FL2M);
 hTrimLF = 30*FL2M;
+VaTrimLF = utEas2Tas(230*KTS2MS,30*FL2M);
 [trimValLF, fval, exitflag] = utTrimLevelFlight(hTrimLF, VaTrimLF, aircraftChosen, km, ms)
 
 alphaTrimLF = trimValLF(2);
-thetaTrimLF = alphaTrimLF;
-xe = [0, hTrimLF, VaTrimLF, alphaTrimLF, thetaTrimLF, 0];
+thetaTrimLF = alphaTrimLF; %en palier alpha = theta
+xe_mimo = [0, hTrimLF, VaTrimLF, alphaTrimLF, thetaTrimLF, 0];
 PHRTrimLF = trimValLF(1);
 dthrLF = trimValLF(3);
-ue = [PHRTrimLF; dthrLF; 0];
+ue_mimo = [PHRTrimLF; dthrLF; 0];
 utAcDynamicsFunction(xe,ue, aircraftChosen, km, ms); %y. h. v. alpha. theta. q. comme en pallier y a que y. qui est pas nul
 
 
-
-
-
+xdot = utAcDynamicsFunction(xe_mimo,ue_mimo,aircraftChosen,km,ms)
 
 %MIMO
-A5 = A(2:6,2:6);
-B2 = B(2:6,2:3);
-C5 = [0,0,1,-1,0 ; 0,1,0,0,0 ; ]
-C1 = C5([1],[1,2,3,4,5]) %premiere ligne
-C2 = C5([2],[1,2,3,4,5]) %deuxieme ligne
-%y1_dot = C1*A5*x+C1*B5*u
-C1*B2; %nul
+
+[A_Mimo, B_Mimo, C_Mimo, D_Mimo] = linmod('acDynModel_ToLinearize', xe_mimo, ue_mimo);
+
+A5 = A_Mimo(ihp:iq, ihp:iq)
+B5 = B_Mimo(ihp:iq, ithr:idelevator) % pas besoin du phr en pallier
+%la valeur en ligne 3 colonne 1 est tres petite. il faudra peut etre la
+%mettre à 1.
+C1 = [0,0,-1,1,0] %premiere ligne
+C2 = [0,1,0,0,0] %deuxieme ligne
+
+% decouplage
+
+%------------- y1 --------------------
+%y1 = C1*x
+
+%y1_dot = C1*A5*x+C1*B2*u
+C1*B5; %nul (0.0021)
+%y1_dot = C1*A5*x
+
 %y1_2dot = C1*A5^2+C1*A5*B2*u
-C1*A5*B2; %non nul
+C1*A5*B5; %(0.08) on va dire non nul
 % => ordre 2
+ts_mimo = 2%temps de reponse
+m_mimo = 1 %réponse la plus rapide sans dépassement
+w_mimo = 3/(m_mimo*ts_mimo) 
+
+%------------- y2 --------------------
+
+%y2 = C2*x
 
 %y2_dot = C2*A5*x + C2*B2*u
-C2*B2; %non nul
-% => ordre 1
+C2*B5; %non nul
 
+% => ordre 1
+tau_mimo = 20/3 %temps de reponse de 3tau = 20sec
+
+%-------------------------------------
 
 M=[C1*A5^2;C2*A5];
-N=[C1*A5*B2;C2*B2];
-%N non inversible donc onva y ajouter un petit pesilon pour le rendre
-%inversible
-
-N = N + [0,0 ; 0, 0.01];
+N=[C1*A5*B5;C2*B5];
+rank(N); % =2 donc N est inversible
 
 
 
 %u= inv(N)*([y1_2dot ; y2_dot]-M*x)
 
-w1 = 10
-m = 0.5
-tau2 = 1
-D2=[w1^2,0 ; 0,1/tau2]
-Mtot = M + [C1*(2*m*w1*A5+w1^2*eye(5)) ; (1/tau2)*C2]
 
-K = inv(N)*Mtot
-H = inv(N)*D
+D_mimo=[w_mimo^2,0 ; 0,1/tau_mimo]
+Mtot = M + [C1*(2*m*w_mimo*A5+w_mimo^2*eye(5)) ; (1/tau_mimo)*C2]
+
+
+%H_CLI = inv([C1*A5^(k1-1)*B5 ; C2*A5^(k2-1)*B5]) j'ai trouvé ça
+
+%K_CLI = [C1*A5^k1; C2*A5^k2]
+
+
+K_mimo = inv(N)*Mtot
+H_mimo = inv(N)*D_mimo
+
+poles = eig(A5 - B5*K_mimo)
