@@ -116,11 +116,11 @@ B6 = B8([3,4,5,6,7,8],1);
 C6 = eye(6);
 D6 = [0,0,0,0,0,0]';
 
-[V,D] = eig(A6)
+[V,D] = eig(A6);
 
 polemodal = -1.3333 + 1.3983i;
 K6 = place(A6,B6,[polemodal,conj(polemodal),3*polemodal,3*conj(polemodal),5*polemodal,5*conj(polemodal)]);
-A6meilleur = A6-B6*K6
+A6meilleur = A6-B6*K6;
 %-1.3333 + 1.3983i
 
 % [numfVa, denfVa] = ss2tf(A6meilleur,B6,C6,D6);
@@ -148,7 +148,7 @@ A6meilleur = A6-B6*K6
 
 hTrimLF = 30*FL2M;
 VaTrimLF = utEas2Tas(230*KTS2MS,30*FL2M);
-[trimValLF, fval, exitflag] = utTrimLevelFlight(hTrimLF, VaTrimLF, aircraftChosen, km, ms)
+[trimValLF, fval, exitflag] = utTrimLevelFlight(hTrimLF, VaTrimLF, aircraftChosen, km, ms);
 
 alphaTrimLF = trimValLF(2);
 thetaTrimLF = alphaTrimLF; %en palier alpha = theta
@@ -159,18 +159,18 @@ ue_mimo = [PHRTrimLF; dthrLF; 0];
 utAcDynamicsFunction(xe,ue, aircraftChosen, km, ms); %y. h. v. alpha. theta. q. comme en pallier y a que y. qui est pas nul
 
 
-xdot = utAcDynamicsFunction(xe_mimo,ue_mimo,aircraftChosen,km,ms)
+xdot = utAcDynamicsFunction(xe_mimo,ue_mimo,aircraftChosen,km,ms);
 
 %MIMO
 
 [A_Mimo, B_Mimo, C_Mimo, D_Mimo] = linmod('acDynModel_ToLinearize', xe_mimo, ue_mimo);
 
-A5 = A_Mimo(ihp:iq, ihp:iq)
-B5 = B_Mimo(ihp:iq, ithr:idelevator) % pas besoin du phr en pallier
+A5 = A_Mimo(ihp:iq, ihp:iq);
+B5 = B_Mimo(ihp:iq, ithr:idelevator); % pas besoin du phr en pallier
 %la valeur en ligne 3 colonne 1 est tres petite. il faudra peut etre la
 %mettre à 1.
-C1 = [0,0,-1,1,0] %premiere ligne
-C2 = [0,1,0,0,0] %deuxieme ligne
+C1 = [0,0,-1,1,0]; %premiere ligne
+C2 = [0,1,0,0,0]; %deuxieme ligne
 
 % decouplage
 
@@ -184,9 +184,9 @@ C1*B5; %nul (0.0021)
 %y1_2dot = C1*A5^2+C1*A5*B2*u
 C1*A5*B5; %(0.08) on va dire non nul
 % => ordre 2
-ts_mimo = 2%temps de reponse
-m_mimo = 1 %réponse la plus rapide sans dépassement
-w_mimo = 3/(m_mimo*ts_mimo) 
+ts_mimo = 2; %temps de reponse
+m_mimo = 1; %réponse la plus rapide sans dépassement
+w_mimo = 4.75/ts_mimo; 
 
 %------------- y2 --------------------
 
@@ -196,7 +196,7 @@ w_mimo = 3/(m_mimo*ts_mimo)
 C2*B5; %non nul
 
 % => ordre 1
-tau_mimo = 20/3 %temps de reponse de 3tau = 20sec
+tau_mimo = 20/3; %temps de reponse de 3tau = 20sec
 
 %-------------------------------------
 
@@ -209,8 +209,8 @@ rank(N); % =2 donc N est inversible
 %u= inv(N)*([y1_2dot ; y2_dot]-M*x)
 
 
-D_mimo=[w_mimo^2,0 ; 0,1/tau_mimo]
-Mtot = M + [C1*(2*m*w_mimo*A5+w_mimo^2*eye(5)) ; (1/tau_mimo)*C2]
+D_mimo=[w_mimo^2,0 ; 0,1/tau_mimo];
+Mtot = M + [C1*(2*m_mimo*w_mimo*A5+w_mimo^2*eye(5)) ; (1/tau_mimo)*C2];
 
 
 %H_CLI = inv([C1*A5^(k1-1)*B5 ; C2*A5^(k2-1)*B5]) j'ai trouvé ça
@@ -218,7 +218,7 @@ Mtot = M + [C1*(2*m*w_mimo*A5+w_mimo^2*eye(5)) ; (1/tau_mimo)*C2]
 %K_CLI = [C1*A5^k1; C2*A5^k2]
 
 
-K_mimo = inv(N)*Mtot
-H_mimo = inv(N)*D_mimo
+K_mimo = inv(N)*Mtot;
+H_mimo = inv(N)*D_mimo;
 
-poles = eig(A5 - B5*K_mimo)
+poles = eig(A5 - B5*K_mimo);
