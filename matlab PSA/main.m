@@ -19,7 +19,7 @@ gGravite = 9.80665; % m/s^2
 %-------------------------
 % Indexation des composantes du vecteur d'etat
 iy = 1; % m
-ihp = 2; % m
+ihp = 2; % m                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
 iVa = 3;  % m/s
 ialpha = 4; % rad
 itheta = 5; % rad
@@ -165,24 +165,23 @@ xdot = utAcDynamicsFunction(xe_mimo,ue_mimo,aircraftChosen,km,ms);
 
 [A_Mimo, B_Mimo, C_Mimo, D_Mimo] = linmod('acDynModel_ToLinearize', xe_mimo, ue_mimo);
 
-A5 = A_Mimo(ihp:iq, ihp:iq);
-B5 = B_Mimo(ihp:iq, ithr:idelevator); % pas besoin du phr en pallier
+A4_mimo = A_Mimo(iVa:iq, iVa:iq);
+B4_mimo = B_Mimo(iVa:iq, ithr:idelevator); % pas besoin du phr en pallier
 %la valeur en ligne 3 colonne 1 est tres petite. il faudra peut etre la
 %mettre à 1.
-C1 = [0,0,-1,1,0]; %premiere ligne
-C2 = [0,1,0,0,0]; %deuxieme ligne
-
+C1 = [0,-1,1,0];
+C2 = [1,0,0,0];
 % decouplage
 
 %------------- y1 --------------------
 %y1 = C1*x
 
-%y1_dot = C1*A5*x+C1*B2*u
-C1*B5; %nul (0.0021)
-%y1_dot = C1*A5*x
+%y1_dot = C1*A4mimo*x+C1*B4_mimo*u
+C1*B4_mimo; %nul (0.0021)
+%y1_dot = C1*A4_mimo*x
 
-%y1_2dot = C1*A5^2+C1*A5*B2*u
-C1*A5*B5; %(0.08) on va dire non nul
+%y1_2dot = C1*A4_mimo^2+C1*A4_mimo*B4_mimo*u
+C1*A4_mimo*B4_mimo; %(0.08) on va dire non nul
 % => ordre 2
 ts_mimo = 2; %temps de reponse
 m_mimo = 1; %réponse la plus rapide sans dépassement
@@ -193,15 +192,15 @@ w_mimo = 4.75/ts_mimo;
 %y2 = C2*x
 
 %y2_dot = C2*A5*x + C2*B2*u
-C2*B5; %non nul
+C2*B4_mimo; %non nul
 
 % => ordre 1
 tau_mimo = 20/3; %temps de reponse de 3tau = 20sec
 
 %-------------------------------------
 
-M=[C1*A5^2;C2*A5];
-N=[C1*A5*B5;C2*B5];
+M=[C1*A4_mimo^2;C2*A4_mimo];
+N=[C1*A4_mimo*B4_mimo;C2*B4_mimo];
 rank(N); % =2 donc N est inversible
 
 
@@ -210,15 +209,8 @@ rank(N); % =2 donc N est inversible
 
 
 D_mimo=[w_mimo^2,0 ; 0,1/tau_mimo];
-Mtot = M + [C1*(2*m_mimo*w_mimo*A5+w_mimo^2*eye(5)) ; (1/tau_mimo)*C2];
-
-
-%H_CLI = inv([C1*A5^(k1-1)*B5 ; C2*A5^(k2-1)*B5]) j'ai trouvé ça
-
-%K_CLI = [C1*A5^k1; C2*A5^k2]
+Mtot = M + [C1*(2*m_mimo*w_mimo*A4_mimo+w_mimo^2*eye(4)) ; (1/tau_mimo)*C2];
 
 
 K_mimo = inv(N)*Mtot;
 H_mimo = inv(N)*D_mimo;
-
-poles = eig(A5 - B5*K_mimo);
